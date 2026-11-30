@@ -380,8 +380,11 @@ func clickPublishButton(page *rod.Page) error {
 		return clickPublishWidget(page, btn.elem)
 	}
 
-	if err := btn.elem.Click(proto.InputMouseButtonLeft, 1); err != nil {
-		return errors.Wrap(err, "点击发布按钮失败")
+	// JS 兜底：浮层遮挡时避免 WaitInteractable 300s 超时
+	if _, evalErr := btn.elem.Eval(`() => { this.click(); return true; }`); evalErr != nil {
+		if err := btn.elem.Click(proto.InputMouseButtonLeft, 1); err != nil {
+			return errors.Wrap(err, "点击发布按钮失败")
+		}
 	}
 	return nil
 }
@@ -529,8 +532,11 @@ func clickPublishWidget(page *rod.Page, widget *rod.Element) error {
 func waitAndClickTitleInput(titleElem *rod.Element) error {
 	slog.Info("正文填写完成，准备等待后回点标题输入框")
 	time.Sleep(1 * time.Second)
-	if err := titleElem.Click(proto.InputMouseButtonLeft, 1); err != nil {
-		return errors.Wrap(err, "回点标题输入框失败")
+	// JS 兜底：浮层遮挡时 rod 的 WaitInteractable 会重试到 300s 超时，这里先尝试 JS 直接触发点击
+	if _, evalErr := titleElem.Eval(`() => { this.click(); return true; }`); evalErr != nil {
+		if err := titleElem.Click(proto.InputMouseButtonLeft, 1); err != nil {
+			return errors.Wrap(err, "回点标题输入框失败")
+		}
 	}
 	slog.Info("已回点标题输入框，继续后续发布流程")
 	return nil
